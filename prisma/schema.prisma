@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native","debian-openssl-3.0.x","debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Academia {
+  id         Int        @id @default(autoincrement())
+  nombre     String
+  direccion  String?
+  telefono   String?
+  createdAt  DateTime   @default(now())
+  usuarios   Usuario[]
+  alumnos    Alumno[]
+  profesores Profesor[]
+  clases     Clase[]
+}
+
+model Usuario {
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  email      String   @unique
+  password   String
+  rol        Rol      @default(ADMIN)
+  academiaId Int
+  academia   Academia @relation(fields: [academiaId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+enum Rol {
+  ADMIN
+  PROFESOR
+}
+
+model Alumno {
+  id          Int          @id @default(autoincrement())
+  nombre      String
+  apellido    String
+  telefono    String?
+  fechaNac    DateTime?
+  activo      Boolean      @default(true)
+  academiaId  Int
+  academia    Academia     @relation(fields: [academiaId], references: [id])
+  pagos       Pago[]
+  asistencias Asistencia[]
+  clases      AlumnoClase[]
+  createdAt   DateTime     @default(now())
+}
+
+model Profesor {
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  apellido   String
+  telefono   String?
+  especialidad String?
+  academiaId Int
+  academia   Academia @relation(fields: [academiaId], references: [id])
+  clases     Clase[]
+  createdAt  DateTime @default(now())
+}
+
+model Clase {
+  id          Int          @id @default(autoincrement())
+  nombre      String
+  horario     String
+  dia         String
+  academiaId  Int
+  academia    Academia     @relation(fields: [academiaId], references: [id])
+  profesorId  Int
+  profesor    Profesor     @relation(fields: [profesorId], references: [id])
+  alumnos     AlumnoClase[]
+  asistencias Asistencia[]
+  createdAt   DateTime     @default(now())
+}
+
+// Tabla intermedia — un alumno puede estar en muchas clases
+model AlumnoClase {
+  alumnoId Int
+  claseId  Int
+  alumno   Alumno @relation(fields: [alumnoId], references: [id])
+  clase    Clase  @relation(fields: [claseId], references: [id])
+
+  @@id([alumnoId, claseId])
+}
+
+model Pago {
+  id        Int        @id @default(autoincrement())
+  monto     Float
+  mes       String
+  estado    EstadoPago @default(PENDIENTE)
+  alumnoId  Int
+  alumno    Alumno     @relation(fields: [alumnoId], references: [id])
+  createdAt DateTime   @default(now())
+}
+
+enum EstadoPago {
+  PENDIENTE
+  PAGADO
+  ATRASADO
+}
+
+model Asistencia {
+  id        Int              @id @default(autoincrement())
+  fecha     DateTime         @default(now())
+  estado    EstadoAsistencia @default(PRESENTE)
+  alumnoId  Int
+  alumno    Alumno           @relation(fields: [alumnoId], references: [id])
+  claseId   Int
+  clase     Clase            @relation(fields: [claseId], references: [id])
+}
+
+enum EstadoAsistencia {
+  PRESENTE
+  AUSENTE
+  TARDANZA
+}
